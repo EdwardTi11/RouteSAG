@@ -115,6 +115,8 @@ The evaluation script and dataset are located in the `evaluation/` directory.
 
 The evaluation was conducted on Kaggle using a T4 GPU.
 
+**[📓 Run the RouteSAG Evaluation on Kaggle](https://www.kaggle.com/code/edwardtitov/routesag-evaluation)**
+
 ### Evaluation Methodology
 
 Expected routes were assigned using FreshQA's `fact_type` and `effective_year` metadata:
