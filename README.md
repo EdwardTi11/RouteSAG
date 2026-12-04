@@ -170,6 +170,7 @@ uv run python evaluation/evaluate.py
 - **Slow-changing questions:** This category has the lowest accuracy, indicating that distinguishing older information from newer information remains challenging.
 - **Search trade-off:** The router favors search coverage, achieving 86.75% search recall at the cost of additional unnecessary searches.
 - **Benchmark coverage:** FreshQA does not represent every type of real-world user query.
+- **Uncompiled zero-shot routing:** The DSPy router intentionally uses uncompiled zero-shot signatures rather than prompt or few-shot optimizers (`MIPROv2`, `BootstrapFewShot`) to prevent overfitting to FreshQA's proxy temporal labels and preserve out-of-distribution generalization.
 
 ## 📜 License
 
