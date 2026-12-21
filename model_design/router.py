@@ -1,42 +1,36 @@
-from typing import Literal
-import dspy
+import csv
+import re
+from pathlib import Path
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
 
-class QueryIntentSignature(dspy.Signature):
-    """
-    Determine whether a query requires web search or can be
-    answered reliably using internal model knowledge.
+class RouteSAGRouter:
+    def __init__(self, csv_path: str = "evaluation/FreshQA_v042126.csv", threshold: float = 0.5):
+        self.threshold = threshold
+        self.model = make_pipeline(
+            TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True),
+            LogisticRegression(class_weight="balanced"),
+        )
+        self.fit(csv_path)
 
-    Choose 'search' for:
-    - Current information, recent events, or live data.
-    - Information likely to have changed, such as laws,
-      leadership, prices, schedules, or software versions.
-    - Exact URLs, current documentation, or multi-source research.
+    def fit(self, csv_path: str):
+        path = Path(csv_path) if Path(csv_path).exists() else Path("evaluation") / csv_path
+        X, y = [], []
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            f.readline()
+            f.readline()
+            for r in csv.DictReader(f):
+                if r["split"].strip().upper() == "TEST" or not r["question"].strip():
+                    continue
+                ft, yr = r["fact_type"].strip(), r["effective_year"].strip()
+                m = re.search(r"\d{4}", yr)
+                year = (int(m.group()) - (1 if yr.lower().startswith("before ") else 0)) if m else 0
+                label = "search" if (ft == "fast-changing" or (ft == "slow-changing" and year >= 2025)) else "static"
+                X.append(r["question"].strip())
+                y.append(label)
+        self.model.fit(X, y)
 
-    Choose 'static' for:
-    - Established general, historical, and scientific knowledge.
-    - Self-contained math, logic, and coding tasks.
-    - Creative writing, translation, and brainstorming.
-    - Analyzing, summarizing, or rewriting provided content.
-
-    Classify based on whether the answer requires up-to-date
-    external information, not merely the subject or wording
-    of the question.
-
-    Do not search when the answer can be reliably established
-    using internal knowledge or provided context.
-    """
-    question: str = dspy.InputField(
-        desc="The user query or task to route."
-    )
-    intent: Literal["search", "static"] = dspy.OutputField(
-        desc="Must be either search or static."
-    )
-
-class RouteSAGRouter(dspy.Module):
-    def __init__(self):
-        super().__init__()
-        self.classify = dspy.Predict(QueryIntentSignature)
-
-    def forward(self, question: str):
-        result = self.classify(question=question)
-        return result.intent.strip().lower()
+    def __call__(self, question: str) -> str:
+        prob = self.model.predict_proba([question])[0][list(self.model.classes_).index("search")]
+        return "search" if prob >= self.threshold else "static"

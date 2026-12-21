@@ -4,6 +4,7 @@ import time
 import statistics
 from collections import defaultdict
 
+from pathlib import Path
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
@@ -13,16 +14,14 @@ from sklearn.metrics import (
     recall_score,
 )
 
-from dspy.utils.exceptions import AdapterParseError
-from model_design.model import init_dspy_model
 from model_design.router import RouteSAGRouter
 
-CSV_PATH = "FreshQA_v042126.csv"
+CSV_PATH = str(Path(__file__).resolve().parent / "FreshQA_v042126.csv")
 EVAL_SPLIT = "TEST"  # None = all rows
 YEAR_THRESHOLD = 2025
 
 LABELS = ["static", "search"]
-ALL_LABELS = ["static", "search", "invalid"]
+ALL_LABELS = ["static", "search"]
 
 def expected_route(fact_type, effective_year):
     if fact_type == "never-changing":
@@ -71,8 +70,7 @@ def main():
     samples = load_data()
     print(f"Loaded {len(samples)} questions ({EVAL_SPLIT or 'ALL'} split).")
 
-    init_dspy_model()
-    router = RouteSAGRouter()
+    router = RouteSAGRouter(csv_path=CSV_PATH)
 
     expected, predicted, latencies = [], [], []
     category_stats = defaultdict(lambda: [0, 0])
@@ -80,12 +78,9 @@ def main():
     for i, sample in enumerate(samples, 1):
         start = time.perf_counter()
 
-        try:
-            raw = str(router(question=sample["question"])).strip().lower()
-            prediction = raw.strip(" '\".,-")
-            if prediction not in LABELS:
-                prediction = "invalid"
-        except AdapterParseError:
+        raw = str(router(question=sample["question"])).strip().lower()
+        prediction = raw.strip(" '\".,-")
+        if prediction not in LABELS:
             prediction = "invalid"
 
         latency = time.perf_counter() - start
@@ -103,7 +98,7 @@ def main():
             f"[{i}/{len(samples)}] "
             f"Expected: {target:6} | Predicted: {prediction:7} | "
             f"Type: {sample['fact_type']:15} | "
-            f"Year: {sample['effective_year']} | {latency:.2f}s"
+            f"Year: {sample['effective_year']} | {latency * 1000:.2f}ms"
         )
 
     invalid = predicted.count("invalid")
@@ -114,7 +109,7 @@ def main():
     print(f"Search precision:  {precision_score(expected, predicted, labels=['search'], average='micro', zero_division=0):.4f}")
     print(f"Search recall:     {recall_score(expected, predicted, labels=['search'], average='micro', zero_division=0):.4f}")
     print(f"Invalid rate:      {invalid / len(samples):.2%}")
-    print(f"Median latency:    {statistics.median(latencies):.3f}s")
+    print(f"Median latency:    {statistics.median(latencies) * 1000:.3f}ms")
 
     print("\n========== Accuracy by Fact Type ==========")
     for category, (correct, total) in sorted(category_stats.items()):
