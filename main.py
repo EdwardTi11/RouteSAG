@@ -12,14 +12,15 @@ class RouteSAGSignature(dspy.Signature):
 if __name__ == "__main__":
     init_dspy_model()
 
+    router = RouteSAGRouter()
     user_query = input("Enter your prompt: ")
-    intent = RouteSAGRouter()(question=user_query)
+    intent = router(question=user_query)
     print(f"Detected Intent: {intent}")
-
-    context = ""
 
     if intent == "search":
         context = ddg_search(user_query)
+    else:
+        context = "No external context provided. Answer using internal knowledge."
 
     result = dspy.Predict(RouteSAGSignature)(
         question=user_query,
