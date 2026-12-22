@@ -59,14 +59,14 @@ RouteSAG/
 
 **Requirements:**
 - Python 3.10+
-- [uv](https://astral.sh?utm_source=chatgpt.com) package manager
+- [uv](https://astral.sh) package manager
 - Compatible GGUF model
 - Internet connection for web searches
 
 **1. Clone the repository**
 
 ```bash
-git clone [https://github.com/EdwardTi11/RouteSAG.git](https://github.com/EdwardTi11/RouteSAG.git)
+git clone https://github.com/EdwardTi11/RouteSAG.git
 cd RouteSAG
 ```
 
