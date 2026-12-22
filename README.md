@@ -99,7 +99,7 @@ The v2.0 router was evaluated on **500 questions from the FreshQA TEST split** o
 
 The v1.0 benchmark was run using two NVIDIA T4 GPUs. Since v1.0 and v2.0 were evaluated on different hardware, their latency measurements are not a controlled comparison.
 
-**[📓 Run the RouteSAG v1.0 LLM Evaluation on Kaggle](https://www.kaggle.com/code/edwardtitov/routesag-evaluation)**\
+**[📓 Run the RouteSAG v1.0 LLM Evaluation on Kaggle](https://www.kaggle.com/code/edwardtitov/routesag-evaluation)**
 
 ### Evaluation Methodology
 
@@ -118,7 +118,7 @@ The v2.0 router was trained on non-TEST dataset entries, with the TEST split res
 From the project root:
 
 ```bash
-uv run python evaluation/evaluate.py
+uv run python -m evaluation.evaluate
 ```
 
 ### Overall Results — v2.0
